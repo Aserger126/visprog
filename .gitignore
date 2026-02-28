@@ -1,5 +1,4 @@
 node_modules/
-
 dist/
 build/
 .env
@@ -11,5 +10,14 @@ yarn-debug.log*
 yarn-error.log*
 
 .vscode/
-*.swo
+.idea/
 *.swp
+*.swo
+*~
+
+coverage/
+.nyc_output/
+.vitest/
+
+tmp/
+temp/
