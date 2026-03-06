@@ -1,5 +1,8 @@
-import { it, describe, expect } from "vitest";
+import { it, describe, expect, beforeEach, vi } from "vitest";
+import {readFile, writeFile} from "fs/promises";
 import {
+  formatCSVFileToJSONFile,
+  csvToJSON,
   createUser,
   createBook,
   calculateArea,
@@ -13,6 +16,12 @@ import {
   type HasId,
   type Product
 } from "./interface";
+
+vi.mock('node:fs/promises', () => ({
+  readFile: vi.fn(),
+  writeFile: vi.fn()
+}));
+
 
 describe("Тесты для лабораторной работы 1", () => {
   describe("Задание 1 - createUser", () => {
@@ -211,5 +220,116 @@ describe("Тесты для лабораторной работы 1", () => {
     it("работает с пустым массивом", () => {
       expect(findById<HasId>([], 1)).toBeUndefined();
     });
+  });
+});
+
+describe('csvToJSON', () => {
+  it('should convert valid CSV data to JSON', () => {
+    const input = [
+      'name,age,city',
+      'John,25,New York',
+      'Jane,30,Los Angeles'
+    ];
+    const delimiter = ',';
+    
+    const result = csvToJSON(input, delimiter);
+    
+    expect(result).toBeDefined();
+    expect(Array.isArray(result)).toBe(true);
+    expect(result.length).toBe(2);
+  });
+
+  it('should handle different delimiters', () => {
+    const input = [
+      'name;age;city',
+      'John;25;New York',
+      'Jane;30;Los Angeles'
+    ];
+    const delimiter = ';';
+    
+    const result = csvToJSON(input, delimiter);
+    
+    expect(Array.isArray(result)).toBe(true);
+    expect(result.length).toBe(2);
+  });
+
+  it('should handle empty input array', () => {
+    expect(csvToJSON([], ',')).toEqual([]);
+  });
+
+  it('should handle null/undefined input', () => {
+    expect(csvToJSON(null as any, ',')).toEqual([]);
+    expect(csvToJSON(undefined as any, ',')).toEqual([]);
+  });
+
+  it('should handle empty lines in CSV', () => {
+    const input = [
+      'name,age,city',
+      '',
+      'John,25,New York',
+      '   ',
+      'Jane,30,Los Angeles'
+    ];
+    const delimiter = ',';
+    
+    const result = csvToJSON(input, delimiter);
+    
+    expect(result.length).toBe(2);
+  });
+
+  it('should handle missing values', () => {
+    const input = [
+      'name,age,city',
+      'John,,New York',
+      'Jane,30,'
+    ];
+    const delimiter = ',';
+    
+    const result = csvToJSON(input, delimiter);
+    
+    expect(result.length).toBe(2);
+  });
+
+  it('should handle file with only headers', () => {
+    const input = ['name,age,city'];
+    const delimiter = ',';
+    
+    expect(csvToJSON(input, delimiter)).toEqual([]);
+  });
+});
+
+describe('formatCSVFileToJSONFile', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should successfully convert CSV file to JSON file', async () => {
+    const mockCSVContent = 'name,age,city\nJohn,25,New York\nJane,30,Los Angeles';
+    
+    vi.mocked(readFile).mockResolvedValue(mockCSVContent);
+    vi.mocked(writeFile).mockResolvedValue(undefined);
+
+    await formatCSVFileToJSONFile('input.csv', 'output.json', ',');
+
+    expect(readFile).toHaveBeenCalledTimes(1);
+    expect(readFile).toHaveBeenCalledWith('input.csv', 'utf-8');
+
+    expect(writeFile).toHaveBeenCalledTimes(1);
+    expect(writeFile).toHaveBeenCalledWith(
+      'output.json', 
+      expect.any(String), 
+      'utf-8'
+    );
+  });
+
+  it('should handle empty CSV file', async () => {
+    const mockCSVContent = '';
+    
+    vi.mocked(readFile).mockResolvedValue(mockCSVContent);
+    vi.mocked(writeFile).mockResolvedValue(undefined);
+
+    await formatCSVFileToJSONFile('input.csv', 'output.json', ',');
+
+    expect(writeFile).toHaveBeenCalledWith('output.json', '[]', 'utf-8');
   });
 });
